@@ -94,6 +94,10 @@ nav ul a:hover,nav ul a.on{color:var(--ink);border-color:var(--amber)}
 .card:hover img{transform:scale(1.04)}
 .card .tag{position:absolute;top:12px;left:12px;font-size:12px;font-weight:700;color:#fbf2e6;background:rgba(32,15,25,.7);padding:4px 10px;border-radius:999px}
 .card .len{position:absolute;top:12px;right:12px;font-size:12px;color:#fbf2e6}
+.card .views{position:absolute;left:12px;bottom:12px;font-size:12px;font-weight:700;color:#fff;background:var(--ruby);padding:4px 10px;border-radius:999px}
+.card .top{position:absolute;left:12px;bottom:44px;font-size:12px;font-weight:700;color:#0d3b3e;background:#fff;padding:4px 10px;border-radius:999px}
+.vw{color:var(--ruby);font-weight:700}
+.sortby{display:flex;gap:10px;align-items:center;margin-left:auto;color:var(--soft);font-size:14px}
 .card h3{font-size:21px;margin-top:14px}
 .card p{color:var(--soft);font-size:14px;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
@@ -324,7 +328,7 @@ footer .fine{color:#bfe3df}
 <section class="page" id="p-films">
   <div class="band ptop"><div class="wrap">
     <h1>All films</h1>
-    <p class="lead" style="margin-top:14px">Every window we have lit, newest first.</p>
+    <p class="lead" style="margin-top:14px">Every window we have lit.</p>
     <div class="chips" id="chips"></div>
     <div class="list" id="list"></div>
   </div></div>
@@ -370,9 +374,15 @@ footer .fine{color:#bfe3df}
 </footer>
 
 <script src="data.js"></script>
+<script src="views.js"></script>
 <script>
 {
-const F=window.FILMS||[];
+const F0=window.FILMS||[],VW=window.VIEWS||{};
+const views=f=>Number(VW[f.id])||0;
+const fmtV=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?0:1).replace(/\.0$/,"")+"M":n>=1e3?(n/1e3).toFixed(n>=1e4?0:1).replace(/\.0$/,"")+"K":String(n);
+const F=F0;
+const byViews=[...F0].sort((a,b)=>views(b)-views(a));
+const hasViews=F0.some(f=>views(f)>0);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const P=id=>`films/${id}/`;
@@ -385,8 +395,9 @@ $("[data-social-mini]").innerHTML=SOC.map(([n,,u])=>`<a href="${u}" target="_bla
 /* home */
 const cols=[[],[],[],[],[],[]];F.concat(F).forEach((f,i)=>cols[i%6].push(f));
 $("#wall").innerHTML=cols.map(c=>`<div>${c.concat(c).map(f=>`<img src="${P(f.id)}poster.jpg" alt="" loading="lazy">`).join("")}</div>`).join("");
-const card=f=>`<a class="card" href="#film-${f.id}" data-cur="Watch"><div class="m"><img src="${P(f.id)}poster.jpg" alt="${esc(f.title)}" loading="lazy"><video muted loop playsinline preload="none" src="${P(f.id)}preview.mp4"></video><span class="tag">${f.look}</span><span class="len">${len(f.seconds)}</span></div><h3>${esc(f.title)}</h3><p>${esc(f.logline)}</p></a>`;
-$("#row").innerHTML=F.map(card).join("");
+const card=f=>`<a class="card" href="#film-${f.id}" data-cur="Watch"><div class="m"><img src="${P(f.id)}poster.jpg" alt="${esc(f.title)}" loading="lazy"><video muted loop playsinline preload="none" src="${P(f.id)}preview.mp4"></video><span class="tag">${f.look}</span><span class="len">${len(f.seconds)}</span>${views(f)?`<span class="views">${fmtV(views(f))} views</span>`:""}${hasViews&&f===byViews[0]?`<span class="top">Most watched</span>`:""}</div><h3>${esc(f.title)}</h3><p>${esc(f.logline)}</p></a>`;
+$("#row").innerHTML=(hasViews?byViews:F).map(card).join("");
+if(hasViews){const l=document.querySelector("#row").closest(".wrap").querySelector(".label");if(l)l.textContent="Most watched first";}
 $$(".card").forEach(c=>{const v=c.querySelector("video");c.addEventListener("mouseenter",()=>{v.play().catch(()=>{})});c.addEventListener("mouseleave",()=>{v.pause()})});
 const row=$("#row"),mv=d=>row.scrollBy({left:d*(row.firstElementChild.offsetWidth+20)*2,behavior:"smooth"});
 $("#prev").onclick=()=>mv(-1);$("#next").onclick=()=>mv(1);
@@ -409,11 +420,12 @@ const onScroll=()=>{$("#nav").classList.toggle("solid",scrollY>40);
 addEventListener("scroll",onScroll,{passive:true});
 
 /* films list */
-const looks=["All",...new Set(F.map(f=>f.look))];let cur="All";
-const drawList=()=>{$("#chips").innerHTML=looks.map(l=>`<button class="${l===cur?"on":""}" data-l="${l}">${l}</button>`).join("");
- $("#list").innerHTML=`<a class="hd" tabindex="-1" aria-hidden="true"><span>No.</span><span>Title</span><span class="look">Look</span><span>Length</span><span class="out">Out</span></a>`+F.filter(f=>cur==="All"||f.look===cur).map((f,i)=>`<a href="#film-${f.id}" data-id="${f.id}"><span class="s">${F.length-F.indexOf(f)}</span><span class="t">${esc(f.title)}</span><span class="s look">${f.look}</span><span class="s">${len(f.seconds)}</span><span class="s out">${f.date}</span></a>`).join("");};
+const looks=["All",...new Set(F.map(f=>f.look))];let cur="All",sort=hasViews?"views":"new";
+const drawList=()=>{$("#chips").innerHTML=looks.map(l=>`<button class="${l===cur?"on":""}" data-l="${l}">${l}</button>`).join("")+(hasViews?`<span class="sortby">Sort<button class="${sort==="views"?"on":""}" data-s="views">Most watched</button><button class="${sort==="new"?"on":""}" data-s="new">Newest</button></span>`:"");
+ const L=(sort==="views"?byViews:F);
+ $("#list").innerHTML=`<a class="hd" tabindex="-1" aria-hidden="true"><span>No.</span><span>Title</span><span class="look">Look</span><span>Length</span><span class="out">${hasViews?"Views":"Out"}</span></a>`+L.filter(f=>cur==="All"||f.look===cur).map((f,i)=>`<a href="#film-${f.id}" data-id="${f.id}"><span class="s">${F.length-F.indexOf(f)}</span><span class="t">${esc(f.title)}</span><span class="s look">${f.look}</span><span class="s">${len(f.seconds)}</span><span class="s out ${views(f)?"vw":""}">${hasViews?(views(f)?fmtV(views(f)):"–"):f.date}</span></a>`).join("");};
 drawList();
-$("#chips").addEventListener("click",e=>{const b=e.target.closest("button");if(b){cur=b.dataset.l;drawList()}});
+$("#chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.s)sort=b.dataset.s;else cur=b.dataset.l;drawList()});
 const peek=$("#peek");
 $("#list").addEventListener("mousemove",e=>{const a=e.target.closest("a[data-id]");if(!a){peek.style.opacity=0;return}peek.querySelector("img").src=P(a.dataset.id)+"poster.jpg";peek.style.opacity=1;peek.style.left=(e.clientX+24)+"px";peek.style.top=Math.min(innerHeight-310,e.clientY-140)+"px"});
 $("#list").addEventListener("mouseleave",()=>peek.style.opacity=0);
@@ -427,7 +439,7 @@ const drawFilm=id=>{const i=F.findIndex(f=>f.id===id);if(i<0)return false;const 
  $("#film").innerHTML=`<p class="crumb"><a href="#films">All films</a> · ${esc(f.title)}</p>
  <div class="player"><video controls playsinline preload="none" poster="${P(id)}poster.jpg" src="${P(id)}full.mp4"></video>
  <div><p class="label">No. ${F.length-i} · ${f.look}</p><h1>${esc(f.title)}</h1><p class="lead" style="margin-top:20px">${esc(f.logline)}</p>
- <div class="meta"><span>${f.date}</span><span>${len(f.seconds)}</span><span>${f.look}</span><span>Sound on</span><span>Made with AI</span></div></div></div>
+ <div class="meta"><span>${f.date}</span><span>${len(f.seconds)}</span><span>${f.look}</span>${views(f)?`<span class="vw">${fmtV(views(f))} views</span>`:""}<span>Sound on</span><span>Made with AI</span></div></div></div>
  <div class="made"><div><h2 style="font-size:clamp(32px,4vw,52px)">How it was made</h2><p class="lead" style="margin-top:10px">Every shot starts as one still frame, made first. Drag across it to see the moving shot it became.</p></div>
  <div class="duo">${wipe(id)}<div><h3 style="font-size:26px;margin-bottom:14px">The keyframes, in shot order</h3><div class="keys">${f.keys.map((k,n)=>`<figure><img src="${P(id)}${k}" alt="Keyframe ${n+1}" loading="lazy"><figcaption>${String(n+1).padStart(2,"0")}</figcaption></figure>`).join("")}</div></div></div>
  <div><h3 style="font-size:26px;margin-bottom:14px">The cast, from every side</h3><div class="castrow">${f.cast.map(([n,s])=>`<figure><img src="${P(id)}${s}" alt="Design sheet of ${esc(n)}" loading="lazy"><figcaption>${esc(n)}</figcaption></figure>`).join("")}</div></div>
