@@ -375,10 +375,11 @@ footer .fine{color:#bfe3df}
 
 <script src="data.js"></script>
 <script src="views.js"></script>
+<script src="ig-data.js"></script>
 <script>
 {
-const F0=window.FILMS||[],VW=window.VIEWS||{};
-const views=f=>Number(VW[f.id])||0;
+const F0=[...(window.IG_FILMS||[]),...(window.FILMS||[])],VW=window.VIEWS||{},IGV=window.IG_VIEWS||{};
+const views=f=>Number(IGV[f.id])||Number(VW[f.id])||0;
 const fmtV=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?0:1).replace(/\.0$/,"")+"M":n>=1e3?(n/1e3).toFixed(n>=1e4?0:1).replace(/\.0$/,"")+"K":String(n);
 const F=F0;
 const byViews=[...F0].sort((a,b)=>views(b)-views(a));
@@ -439,13 +440,13 @@ const drawFilm=id=>{const i=F.findIndex(f=>f.id===id);if(i<0)return false;const 
  $("#film").innerHTML=`<p class="crumb"><a href="#films">All films</a> · ${esc(f.title)}</p>
  <div class="player"><video controls playsinline preload="none" poster="${P(id)}poster.jpg" src="${P(id)}full.mp4"></video>
  <div><p class="label">No. ${F.length-i} · ${f.look}</p><h1>${esc(f.title)}</h1><p class="lead" style="margin-top:20px">${esc(f.logline)}</p>
- <div class="meta"><span>${f.date}</span><span>${len(f.seconds)}</span><span>${f.look}</span>${views(f)?`<span class="vw">${fmtV(views(f))} views</span>`:""}<span>Sound on</span><span>Made with AI</span></div></div></div>
+ <div class="meta"><span>${f.date}</span><span>${len(f.seconds)}</span><span>${f.look}</span>${views(f)?`<span class="vw">${fmtV(views(f))} views</span>`:""}<span>Sound on</span><span>Made with AI</span></div>${f.permalink?`<a class="btn" style="margin-top:24px" href="${esc(f.permalink)}" target="_blank" rel="noopener">Watch on Instagram ↗</a>`:""}</div></div>
  <div class="made"><div><h2 style="font-size:clamp(32px,4vw,52px)">How it was made</h2><p class="lead" style="margin-top:10px">Every shot starts as one still frame, made first. Drag across it to see the moving shot it became.</p></div>
  <div class="duo">${wipe(id)}<div><h3 style="font-size:26px;margin-bottom:14px">The keyframes, in shot order</h3><div class="keys">${f.keys.map((k,n)=>`<figure><img src="${P(id)}${k}" alt="Keyframe ${n+1}" loading="lazy"><figcaption>${String(n+1).padStart(2,"0")}</figcaption></figure>`).join("")}</div></div></div>
  <div><h3 style="font-size:26px;margin-bottom:14px">The cast, from every side</h3><div class="castrow">${f.cast.map(([n,s])=>`<figure><img src="${P(id)}${s}" alt="Design sheet of ${esc(n)}" loading="lazy"><figcaption>${esc(n)}</figcaption></figure>`).join("")}</div></div>
  <div class="words"><div><h3 style="font-size:26px">The words</h3>${f.lines.length?`<ul>${f.lines.map(([s,t])=>`<li><small>${esc(s)}</small><q>${esc(t)}</q></li>`).join("")}</ul>`:`<p class="lead" style="margin-top:16px">None. This one is told by action and sound alone.</p>`}</div>
  <div><h3 style="font-size:26px">Credits</h3><p class="lead" style="margin-top:16px">Story, direction, edit and sound design by Delamor.studio, made with AI tools. Animation powered by MiniMax H3.</p></div></div>
- <div class="pn"><a href="#film-${pv.id}"><img src="${P(pv.id)}poster.jpg" alt=""><div><span class="label">Previous</span><b>${esc(pv.title)}</b></div></a><a href="#film-${nx.id}"><div><span class="label">Next</span><b>${esc(nx.title)}</b></div><img src="${P(nx.id)}poster.jpg" alt=""></a></div></div>`;return true};
+ <div class="pn"><a href="#film-${pv.id}"><img src="${P(pv.id)}poster.jpg" alt=""><div><span class="label">Previous</span><b>${esc(pv.title)}</b></div></a><a href="#film-${nx.id}"><div><span class="label">Next</span><b>${esc(nx.title)}</b></div><img src="${P(nx.id)}poster.jpg" alt=""></a></div></div>`;if(!f.keys.length){const m=$("#film .made");[...m.children].slice(0,4).forEach(x=>x.remove());}return true};
 
 /* workshop */
 const W=F.find(f=>f.id==="20261222-christmas");
